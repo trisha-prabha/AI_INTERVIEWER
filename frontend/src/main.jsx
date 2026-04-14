@@ -8,7 +8,9 @@ import App from './App.jsx'
 import store from './app/store.js'; 
 import { BrowserRouter as Router } from 'react-router-dom'
 
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+const GOOGLE_CLIENT_ID =
+  import.meta.env.VITE_GOOGLE_CLIENT_ID ||
+  '278374366482-ehmnvd3ph48ugekcdpo5fefhlsv6kjdc.apps.googleusercontent.com';
 
 axios.interceptors.response.use(
   (response) => response,

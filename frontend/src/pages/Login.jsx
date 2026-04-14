@@ -4,6 +4,9 @@ import { login, googleLogin, reset } from '../features/auth/authSlice'
 import { useNavigate, Link } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { GoogleLogin } from '@react-oauth/google'
+
+const GOOGLE_BUTTON_WIDTH = 360
+
 const Login = () => {
 
   const [formData, setFormData] = useState({
@@ -105,15 +108,18 @@ const Login = () => {
         </div>
 
         <div className="w-full flex items-center justify-center">
-          <GoogleLogin
-            onSuccess={handleGoogleSuccess}
-            onError={() => toast.error('Google login failed')}
-            theme="outline"
-            size="large"
-            width="100%"
-            text="continue_with"
-            shape="circle"
-          />
+          <div className="w-full max-w-[360px] flex justify-center">
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={() => toast.error('Google login failed')}
+              theme="outline"
+              size="large"
+              width={GOOGLE_BUTTON_WIDTH}
+              text="continue_with"
+              shape="rectangular"
+              logo_alignment="left"
+            />
+          </div>
         </div>
 
         <p className="mt-8 text-center text-sm text-gray-500">

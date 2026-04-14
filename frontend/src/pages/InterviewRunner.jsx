@@ -168,23 +168,26 @@ function InterviewRunner() {
 
     const draft = drafts[currentQuestionIndex];
     const code = draft?.code || '';
-    const audio = draft?.audioBlob;
+    const transcript = draft?.transcript || "";
 
-    if (!code && !audio) {
-      toast.warning("Please provide code or an audio answer.");
+    if (!code && !transcript) {
+      toast.warning("Please provide a written or code answer.");
       return;
     }
 
     // ✅ 1. OPTIMISTIC UPDATE: Lock UI instantly
     setSubmittedLocal(prev => ({ ...prev, [currentQuestionIndex]: true }));
 
-    const formData = new FormData();
-    formData.append('questionIndex', currentQuestionIndex);
-    if (code) formData.append('code', code);
-    if (audio) formData.append('audioFile', audio, 'answer.webm');
-
-    // ✅ 2. Send Request
-    dispatch(submitAnswer({ sessionId, formData }))
+    dispatch(
+      submitAnswer({
+        sessionId,
+        formData: {
+          questionIndex: currentQuestionIndex,
+          userSubmittedCode: code,
+          userAnswerText: transcript,
+        },
+      }),
+    )
       .unwrap()
       .catch((err) => {
         // If backend fails, UNLOCK so user can try again
@@ -270,6 +273,23 @@ function InterviewRunner() {
               )}
             </div>
           )}
+
+          <textarea
+            className="mt-6 w-full rounded-2xl border border-slate-200 p-4 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50"
+            rows={6}
+            placeholder="Write your verbal answer here. This will be evaluated and shown in the final review."
+            value={currentDraft.transcript || ""}
+            onChange={(e) =>
+              setDrafts((prev) => ({
+                ...prev,
+                [currentQuestionIndex]: {
+                  ...prev[currentQuestionIndex],
+                  transcript: e.target.value,
+                },
+              }))
+            }
+            disabled={isQuestionLocked}
+          />
         </div>
 
         <div className="bg-white p-2 rounded-3xl border border-slate-100 shadow-sm overflow-hidden h-[400px]">

@@ -1,52 +1,44 @@
+// frontend/src/hooks/useSocket.js
+import { useEffect } from "react";
+import { io } from "socket.io-client";
+import { useDispatch } from "react-redux";
+import { socketUpdateSession } from "../features/sessions/sessionSlice";
 
-import { useEffect, useRef } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { socketUpdateSession } from '../features/sessions/sessionSlice';
-import { useNavigate } from 'react-router-dom';
-import io from 'socket.io-client';
-
-const BACKEND_URL = import.meta.env.VITE_API_URL.replace('/api', ''); 
-
-const useSocket = () => {
+const useSocket = (user) => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const { user } = useSelector((state) => state.auth);
-  const socketRef = useRef(null);
 
   useEffect(() => {
-    if (user && user._id) {
-      
-      const socket = io(BACKEND_URL, {
-        query: { userId: user._id },
-        transports: ['websocket'],
-      });
-      socketRef.current = socket;
+    // ❌ Prevent invalid connection
+    if (!user || (!user._id && !user.id)) return;
 
-      socket.on('connect', () => {
-        console.log('Socket.io connected:', socket.id);
-      });
+    const socket = io("http://localhost:5000", {
+      query: {
+        userId: user._id || user.id, // ✅ VERY IMPORTANT
+      },
+      transports: ["websocket"], // ✅ prevents polling issues
+    });
 
-      socket.on('disconnect', () => {
-        console.log('Socket.io disconnected.');
-      });
+    // ✅ CONNECT
+    socket.on("connect", () => {
+      console.log("✅ Socket connected:", socket.id);
+    });
 
-      socket.on('sessionUpdate', (payload) => {
-        console.log('Real-time Session Update:', payload.status);
-        
-        dispatch(socketUpdateSession(payload));
-        if (payload.status === 'QUESTIONS_READY') {
-            navigate(`/interview/${payload.sessionId}`);
-        }
-      });
+    // ❌ DISCONNECT
+    socket.on("disconnect", () => {
+      console.log("❌ Socket disconnected");
+    });
 
-     
-      return () => {
-        socket.disconnect();
-      };
-    }
-  }, [user, dispatch, navigate]); 
+    // ✅ RECEIVE SESSION UPDATES
+    socket.on("session-update", (data) => {
+      console.log("📡 Socket data received:", data);
+      dispatch(socketUpdateSession(data));
+    });
 
-  return socketRef.current;
+    // CLEANUP
+    return () => {
+      socket.disconnect();
+    };
+  }, [user, dispatch]);
 };
 
 export default useSocket;

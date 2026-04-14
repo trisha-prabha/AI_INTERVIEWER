@@ -1,185 +1,260 @@
 // frontend/src/features/sessions/sessionSlice.js
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
-import axios from 'axios'
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import axios from "axios";
 
-const API_URL = `${import.meta.env.VITE_API_URL}/sessions/`;
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_URL = `${API_BASE}/sessions/`;
 
-const api = axios.create({ baseURL: API_URL })
+// ✅ AXIOS INSTANCE
+const api = axios.create({ baseURL: API_URL });
+
+// ✅ ATTACH TOKEN
 api.interceptors.request.use((request) => {
-    const user = JSON.parse(localStorage.getItem('user'));
-    if (user && user.token) {
-        request.headers.Authorization = `Bearer ${user.token}`
-    }
-    return request
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (user?.token) {
+    request.headers.Authorization = `Bearer ${user.token}`;
+  }
+  return request;
 });
 
+// ✅ HANDLE 401
 api.interceptors.response.use(
-    (response) => response,
-    (error) => {
-        if (error.response?.status === 401) {
-            localStorage.removeItem('user');
-            window.location.href = '/login';
-        }
-        return Promise.reject(error)
+  (res) => res,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem("user");
+      window.location.href = "/login";
     }
-)
+    return Promise.reject(error);
+  },
+);
 
+// ✅ INITIAL STATE
 const initialState = {
-    sessions: [],
-    activeSession: null,
-    isGenerating: false,
-    isError: false,
-    isLoading: false,
-    message: ''
-}
+  sessions: [],
+  activeSession: null,
+  isGenerating: false,
+  isError: false,
+  isLoading: false,
+  message: "",
+};
 
-export const getSessions = createAsyncThunk('sessions/getAll', async (_, thunkAPI) => {
+// ✅ CREATE SESSION
+export const createSession = createAsyncThunk(
+  "sessions/create",
+  async (sessionData, thunkAPI) => {
     try {
-        const response = await api.get('/');
-        return response.data;
-    } catch (error) {
-        const message = (error.response && error.response.data && error.response.data.message) || error.message || error.toString();
-        return thunkAPI.rejectWithValue(message);
+      const res = await api.post("/", sessionData);
+      return res.data;
+    } catch (err) {
+      return thunkAPI.rejectWithValue(
+        err.response?.data?.message || err.message,
+      );
     }
-})
+  },
+);
 
-export const createSession = createAsyncThunk('sessions/create', async (sessionData, thunkAPI) => {
+// ✅ GET ALL
+export const getSessions = createAsyncThunk(
+  "sessions/getAll",
+  async (_, thunkAPI) => {
     try {
-        const response = await api.post('/', sessionData);
-        return response.data;
-    } catch (error) {
-        const message = (error.response && error.response.data && error.response.data.message) || error.message || error.toString();
-        return thunkAPI.rejectWithValue(message);
+      const res = await api.get("/");
+      return res.data;
+    } catch (err) {
+      return thunkAPI.rejectWithValue(
+        err.response?.data?.message || err.message,
+      );
     }
-})
+  },
+);
 
-export const getSessionById = createAsyncThunk('sessions/getOne', async (sessionId, thunkAPI) => {
+// ✅ GET ONE
+export const getSessionById = createAsyncThunk(
+  "sessions/getOne",
+  async (id, thunkAPI) => {
     try {
-        const response = await api.get(`/${sessionId}`);
-        return response.data;
-    } catch (error) {
-        const message = (error.response && error.response.data && error.response.data.message) || error.message || error.toString();
-        return thunkAPI.rejectWithValue(message);
+      const res = await api.get(`/${id}`);
+      return res.data;
+    } catch (err) {
+      return thunkAPI.rejectWithValue(
+        err.response?.data?.message || err.message,
+      );
     }
-})
+  },
+);
 
-export const deleteSession = createAsyncThunk('sessions/delete', async (sessionId, thunkAPI) => {
+// ✅ DELETE
+export const deleteSession = createAsyncThunk(
+  "sessions/delete",
+  async (id, thunkAPI) => {
     try {
-        const response = await api.delete(`/${sessionId}`);
-        return response.data.id;
+      await api.delete(`/${id}`);
+      return id;
+    } catch (err) {
+      return thunkAPI.rejectWithValue(
+        err.response?.data?.message || err.message,
+      );
     }
-    catch (error) {
-        const message = (error.response && error.response.data && error.response.data.message) || error.message || error.toString();
-        return thunkAPI.rejectWithValue(message);
-    }
-})
+  },
+);
 
-export const submitAnswer = createAsyncThunk('sessions/submitAnswer', async ({ sessionId, formData }, thunkAPI) => {
+// ✅ FIXED SUBMIT (IMPORTANT)
+export const submitAnswer = createAsyncThunk(
+  "sessions/submitAnswer",
+  async ({ sessionId, formData }, thunkAPI) => {
     try {
-        const response = await api.post(`/${sessionId}/submit-answer`, formData);
-        return response.data;
+      const res = await api.post(`/${sessionId}/submit`, formData); // ✅ FIXED
+      return res.data;
+    } catch (err) {
+      return thunkAPI.rejectWithValue(
+        err.response?.data?.message || err.message,
+      );
     }
-    catch (error) {
-        const message = (error.response && error.response.data && error.response.data.message) || error.message || error.toString();
-        return thunkAPI.rejectWithValue(message);
-    }
-})
+  },
+);
 
-export const endSession = createAsyncThunk('sessions/endSession', async (sessionId, thunkAPI) => {
+// ✅ END SESSION
+export const endSession = createAsyncThunk(
+  "sessions/end",
+  async (id, thunkAPI) => {
     try {
-        const response = await api.post(`/${sessionId}/end`);
-        return response.data;
+      const res = await api.post(`/${id}/end`);
+      return res.data;
+    } catch (err) {
+      return thunkAPI.rejectWithValue(
+        err.response?.data?.message || err.message,
+      );
     }
-    catch (error) {
-        const message = (error.response && error.response.data && error.response.data.message) || error.message || error.toString();
-        return thunkAPI.rejectWithValue(message);
+  },
+);
 
-    }
-})
-
+// ✅ SLICE
 export const sessionSlice = createSlice({
-    name: 'sessions',
-    initialState,
-    reducers: {
-        reset: (state) => {
-            state.isError = false;
-            state.message = '';
-            state.isLoading = false;
-            state.isGenerating = false;
-        },
-        socketUpdateSession: (state, action) => {
-            const { sessionId, status, message, session } = action.payload;
-            state.message = message;
+  name: "sessions",
+  initialState,
 
-            if (status === 'QUESTIONS_READY' || status === 'GENERATION_FAILED') {
-                state.isGenerating = false;
-            }
+  reducers: {
+    socketUpdateSession: (state, action) => {
+      const { sessionId, status, message, session } = action.payload;
 
-            if (session && state.activeSession && state.activeSession._id === sessionId) {
-                state.activeSession.questions = state.activeSession.questions.map((currentQ, index) => {
-                    const incomingQ = session.questions[index];
-                    if (!incomingQ) return currentQ;
-                    if (incomingQ.isEvaluated) return incomingQ;
-                    if (currentQ.isSubmitted && !incomingQ.isSubmitted) return currentQ;
-                    return incomingQ;
-                });
-                state.activeSession.overallScore = session.overallScore;
-                state.activeSession.status = session.status;
-                state.activeSession.metrics = session.metrics;
-            }
-        },
-        setActiveSession: (state, action) => {
-            state.activeSession = action.payload;
-        }
+      state.message = message;
+
+      if (status === "QUESTIONS_READY" || status === "GENERATION_FAILED") {
+        state.isGenerating = false;
+      }
+
+      if (session) {
+        const idx = state.sessions.findIndex((s) => s._id === session._id);
+        if (idx >= 0) state.sessions[idx] = session;
+        else state.sessions.unshift(session);
+      }
+
+      if (session && state.activeSession && state.activeSession._id === sessionId) {
+        state.activeSession = session;
+      }
     },
-    extraReducers: (builder) => {
-        builder
-            
-            .addCase(getSessions.pending, (state) => { state.isLoading = true; })
-            .addCase(getSessions.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.sessions = action.payload;
-            })
-            .addCase(getSessions.rejected, (state, action) => {
-                state.isLoading = false;
-                state.isError = true;
-                state.message = action.payload;
-            })
-            .addCase(createSession.pending, (state) => { state.isLoading = true; state.isGenerating = true; state.activeSession = null; })
-            .addCase(createSession.fulfilled, (state) => { state.isLoading = false; })
-            .addCase(createSession.rejected, (state, action) => {
-                state.isLoading = false;
-                state.isError = true;
-                state.isGenerating = false;
-                state.message = action.payload;
-            })
-            .addCase(getSessionById.fulfilled, (state, action) => {
-                state.activeSession = action.payload;
-            })
-            .addCase(deleteSession.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.sessions = state.sessions.filter(s => s._id !== action.payload);
-            })
-         
-            .addCase(submitAnswer.pending, (state) => {
-                // Do NOT set global isLoading here, or it freezes the whole app.
-                // We handle button loading locally in the component.
-            })
-            .addCase(submitAnswer.fulfilled, (state, action) => {
-                state.isLoading = false; 
 
-              
-                if (action.payload && Array.isArray(action.payload.questions)) {
-                    state.activeSession = action.payload;
-                }
-                
-            })
-            .addCase(submitAnswer.rejected, (state, action) => {
-                state.isError = true;
-                state.message = action.payload;
-            });
-    }
-})
+    reset: (state) => {
+      state.isError = false;
+      state.isLoading = false;
+      state.isGenerating = false;
+      state.message = "";
+    },
+  },
 
-export const { reset, socketUpdateSession, setActiveSession } = sessionSlice.actions;
+  extraReducers: (builder) => {
+    builder
+      // CREATE
+      .addCase(createSession.pending, (state) => {
+        state.isGenerating = true;
+        state.isError = false;
+        state.message = "";
+      })
+      .addCase(createSession.fulfilled, (state, action) => {
+        state.isGenerating = false;
+        state.activeSession = action.payload;
+        state.sessions.unshift(action.payload);
+        state.message = "Interview ready";
+      })
+      .addCase(createSession.rejected, (state, action) => {
+        state.isGenerating = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+
+      // GET ALL
+      .addCase(getSessions.pending, (state) => {
+        state.isLoading = true;
+        state.isError = false;
+      })
+      .addCase(getSessions.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.sessions = action.payload;
+      })
+      .addCase(getSessions.rejected, (state, action) => {
+        state.isLoading = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+
+      // GET ONE
+      .addCase(getSessionById.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(getSessionById.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.activeSession = action.payload;
+      })
+      .addCase(getSessionById.rejected, (state, action) => {
+        state.isLoading = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+
+      // DELETE
+      .addCase(deleteSession.fulfilled, (state, action) => {
+        state.sessions = state.sessions.filter((s) => s._id !== action.payload);
+      })
+
+      // SUBMIT
+      .addCase(submitAnswer.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(submitAnswer.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.activeSession = action.payload;
+        state.sessions = state.sessions.map((s) =>
+          s._id === action.payload._id ? action.payload : s,
+        );
+        state.message = "Answer evaluated";
+      })
+      .addCase(submitAnswer.rejected, (state, action) => {
+        state.isLoading = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+
+      // END
+      .addCase(endSession.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(endSession.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.activeSession = action.payload;
+        state.sessions = state.sessions.map((s) =>
+          s._id === action.payload._id ? action.payload : s,
+        );
+        state.message = "Interview completed";
+      })
+      .addCase(endSession.rejected, (state, action) => {
+        state.isLoading = false;
+        state.isError = true;
+        state.message = action.payload;
+      });
+  },
+});
+
+// ✅ EXPORTS
+export const { socketUpdateSession, reset } = sessionSlice.actions;
 export default sessionSlice.reducer;
