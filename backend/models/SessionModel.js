@@ -18,6 +18,11 @@ const questionSchema = new mongoose.Schema({
         type:String,
         default:""
     },
+    /** Public URL path served from Express static (e.g. /uploads/file.webm) */
+    userAnswerAudioUrl:{
+        type:String,
+        default:""
+    },
     userSubmittedCode:{
         type:String,
         default:""

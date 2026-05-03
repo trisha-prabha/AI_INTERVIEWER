@@ -7,6 +7,11 @@ import { Bar } from 'react-chartjs-2';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
+const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(
+  /\/api\/?$/,
+  "",
+);
+
 const formatDuration = (start, end) => {
     if (!start || !end) return 'N/A';
     const diff = new Date(end) - new Date(start);
@@ -190,8 +195,22 @@ function SessionReview() {
                                             </div>
                                         )}
 
+                                        {q.userAnswerAudioUrl && (
+                                            <div className="p-4 sm:p-6 border-t border-slate-200">
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Voice recording</span>
+                                                <audio
+                                                    className="w-full max-w-md"
+                                                    controls
+                                                    src={`${API_ORIGIN}${q.userAnswerAudioUrl}`}
+                                                    preload="metadata"
+                                                >
+                                                    Audio not supported.
+                                                </audio>
+                                            </div>
+                                        )}
+
                                         {/* Fallback if nothing was recorded */}
-                                        {(!q.userSubmittedCode || q.userSubmittedCode === "undefined") && !q.userAnswerText && (
+                                        {(!q.userSubmittedCode || q.userSubmittedCode === "undefined") && !q.userAnswerText && !q.userAnswerAudioUrl && (
                                             <div className="p-6 text-center text-slate-400 text-xs italic">
                                                 No answer recorded.
                                             </div>

@@ -100,7 +100,12 @@ const Profile = () => {
 
            <FormField label="Target Role">
             <div className='relative'>
-              <select name="preferredRole" value={formData.preferredRole} onChange={handleChange} className={`${inputBase} appearance-none`}>
+              <select
+                name="preferredRole"
+                value={formData.preferredRole}
+                onChange={handleChange}
+                className={`${inputBase} appearance-none !bg-white !text-slate-900`}
+              >
                 {
                   ROLES.map((role) => (
                     <option key={role} value={role}>{role}</option>

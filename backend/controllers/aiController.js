@@ -22,13 +22,21 @@ function pickFromBank({ role, level, count }) {
         : "easy";
 
   const bank = roleBank?.[difficulty] || roleBank?.easy || [];
-  const picked = bank.slice(0, Number(count) || 5);
-  return picked.length
-    ? picked
-    : Array.from(
-        { length: Number(count) || 5 },
-        (_, i) => `${role} question ${i + 1}`,
+  const n = Math.max(1, Number(count) || 5);
+  const base = Array.isArray(bank) && bank.length ? [...bank] : [];
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    if (base.length) {
+      out.push(base[i % base.length]);
+    } else {
+      out.push(
+        `${role} (${difficulty}): scenario ${i + 1} — explain your approach, trade-offs, and a concrete example.`,
       );
+    }
+  }
+  return out.map((q, idx) =>
+    idx > 0 && q === out[idx - 1] ? `${q} (angle ${idx + 1})` : q,
+  );
 }
 
 export const generateQuestions = asyncHandler(async (req, res) => {

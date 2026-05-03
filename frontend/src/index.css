@@ -49,8 +49,18 @@
     @apply w-full rounded-2xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/60;
   }
 
+  /* Native <select> on Windows/macOS often paints the closed control with a light system
+     background; light text then disappears. Force readable fg/bg and style <option>. */
   .select {
-    @apply w-full rounded-2xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/60;
+    @apply w-full rounded-2xl border border-white/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/60;
+    background-color: rgb(15 23 42 / 0.92);
+    color: rgb(241 245 249);
+  }
+
+  .select option,
+  .select optgroup {
+    background-color: rgb(15 23 42);
+    color: rgb(241 245 249);
   }
 
   .btn {

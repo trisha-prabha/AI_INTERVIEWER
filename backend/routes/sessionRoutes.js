@@ -10,6 +10,7 @@ import {
 } from "../controllers/sessionController.js";
 
 import { protect } from "../middleware/authMiddleware.js"; // ✅ ADD THIS
+import { uploadSingleAudio } from "../middleware/uploadMiddleware.js";
 
 const router = express.Router();
 
@@ -18,7 +19,7 @@ router.post("/", protect, createSession);
 router.get("/", protect, getSessions);
 router.get("/:id", protect, getSessionById);
 router.delete("/:id", protect, deleteSession);
-router.post("/:id/submit", protect, submitAnswer);
+router.post("/:id/submit", protect, uploadSingleAudio, submitAnswer);
 router.post("/:id/end", protect, endSession);
 
 export default router;

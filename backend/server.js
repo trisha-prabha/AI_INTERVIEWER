@@ -73,6 +73,9 @@
 
 import express from "express";
 import http from "http";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import cors from "cors";
 import { Server } from "socket.io";
@@ -86,6 +89,12 @@ import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 
 dotenv.config();
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const uploadsDir = path.join(__dirname, "uploads");
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
 const app = express();
 
 // FIXED CORS
@@ -93,6 +102,8 @@ const allowedOrigin = ["http://localhost:5173", "http://localhost:5174"];
 
 app.use(cors({ origin: allowedOrigin, credentials: true }));
 app.use(express.json());
+
+app.use("/uploads", express.static(uploadsDir));
 
 app.get("/", (req, res) => {
   res.send("API running");

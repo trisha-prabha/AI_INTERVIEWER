@@ -47,6 +47,22 @@ const ROLE_LANGUAGE_MAP = {
   "UI/UX Designer": "css",
   "Product Manager": "markdown"
 };
+
+/** Best available MIME type for MediaRecorder in this browser. */
+function pickAudioMimeType() {
+  const types = [
+    "audio/webm;codecs=opus",
+    "audio/webm",
+    "audio/mp4",
+    "audio/ogg;codecs=opus",
+  ];
+  if (typeof MediaRecorder === "undefined") return "";
+  for (const t of types) {
+    if (MediaRecorder.isTypeSupported(t)) return t;
+  }
+  return "";
+}
+
 function InterviewRunner() {
   const { sessionId } = useParams();
   const navigate = useNavigate();
@@ -73,6 +89,8 @@ function InterviewRunner() {
   const audioChunksRef = useRef([]);
   const streamRef = useRef(null);
   const timerIntervalRef = useRef(null);
+  const recordedMimeRef = useRef("audio/webm");
+  const [audioPlaybackUrl, setAudioPlaybackUrl] = useState("");
 
   useEffect(() => {
     if (activeSession?.role) {
@@ -91,6 +109,24 @@ function InterviewRunner() {
   useEffect(() => {
     dispatch(getSessionById(sessionId));
   }, [dispatch, sessionId]);
+
+  useEffect(() => {
+    return () => {
+      if (timerIntervalRef.current) {
+        clearInterval(timerIntervalRef.current);
+        timerIntervalRef.current = null;
+      }
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      const rec = mediaRecorderRef.current;
+      if (rec && rec.state !== "inactive") {
+        try {
+          rec.stop();
+        } catch (_) {
+          /* ignore */
+        }
+      }
+    };
+  }, []);
 
   const currentQuestion = activeSession?.questions?.[currentQuestionIndex];
 
@@ -126,10 +162,22 @@ function InterviewRunner() {
 
   const startRecording = async () => {
     if (isQuestionLocked) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast.error("Recording is not supported in this browser.");
+      return;
+    }
+    const questionIdx = currentQuestionIndex;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+      });
       streamRef.current = stream;
-      mediaRecorderRef.current = new MediaRecorder(stream);
+      const mimeType = pickAudioMimeType();
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+      recordedMimeRef.current = recorder.mimeType || mimeType || "audio/webm";
+      mediaRecorderRef.current = recorder;
       audioChunksRef.current = [];
 
       mediaRecorderRef.current.ondataavailable = (e) => {
@@ -137,29 +185,48 @@ function InterviewRunner() {
       };
 
       mediaRecorderRef.current.onstop = () => {
-        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        setDrafts(prev => ({
+        const baseType = (recordedMimeRef.current || "audio/webm").split(";")[0].trim();
+        const blob = new Blob(audioChunksRef.current, { type: baseType || "audio/webm" });
+        setDrafts((prev) => ({
           ...prev,
-          [currentQuestionIndex]: { ...prev[currentQuestionIndex], audioBlob: blob }
+          [questionIdx]: { ...prev[questionIdx], audioBlob: blob },
         }));
+        audioChunksRef.current = [];
       };
 
       mediaRecorderRef.current.start(1000);
       setIsRecording(true);
       setRecordingTime(0);
-      timerIntervalRef.current = setInterval(() => setRecordingTime(p => p + 1), 1000);
+      timerIntervalRef.current = setInterval(() => setRecordingTime((p) => p + 1), 1000);
     } catch (err) {
-      toast.error("Microphone denied.");
+      console.error(err);
+      toast.error(
+        err?.name === "NotAllowedError"
+          ? "Microphone permission denied."
+          : "Could not start recording.",
+      );
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
     }
   };
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current?.state !== 'inactive') {
-      mediaRecorderRef.current.stop();
-      streamRef.current?.getTracks().forEach(track => track.stop());
+    if (timerIntervalRef.current) {
       clearInterval(timerIntervalRef.current);
-      setIsRecording(false);
+      timerIntervalRef.current = null;
     }
+    const rec = mediaRecorderRef.current;
+    if (rec && rec.state !== "inactive") {
+      try {
+        rec.stop();
+      } catch (_) {
+        /* ignore */
+      }
+    }
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    mediaRecorderRef.current = null;
+    setIsRecording(false);
   };
 
   const handleSubmitAnswer = async () => {
@@ -169,9 +236,11 @@ function InterviewRunner() {
     const draft = drafts[currentQuestionIndex];
     const code = draft?.code || '';
     const transcript = draft?.transcript || "";
+    const hasAudio =
+      draft?.audioBlob instanceof Blob && draft.audioBlob.size > 0;
 
-    if (!code && !transcript) {
-      toast.warning("Please provide a written or code answer.");
+    if (!code.trim() && !transcript.trim() && !hasAudio) {
+      toast.warning("Please provide a written answer, code, or voice recording.");
       return;
     }
 
@@ -185,6 +254,7 @@ function InterviewRunner() {
           questionIndex: currentQuestionIndex,
           userSubmittedCode: code,
           userAnswerText: transcript,
+          audioBlob: hasAudio ? draft.audioBlob : null,
         },
       }),
     )
@@ -211,6 +281,17 @@ function InterviewRunner() {
   if (!activeSession) return <div className="text-center py-20 text-slate-400">Loading...</div>;
 
   const currentDraft = drafts[currentQuestionIndex] || {};
+
+  useEffect(() => {
+    const blob = currentDraft.audioBlob;
+    if (!blob) {
+      setAudioPlaybackUrl("");
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    setAudioPlaybackUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [currentQuestionIndex, currentDraft.audioBlob]);
 
   return (
     <div className="pb-32">
@@ -296,10 +377,21 @@ function InterviewRunner() {
                 </p>
               </div>
             ) : (
-              <div className="text-center">
-                <div className="text-emerald-300 font-bold text-lg mb-2">
+              <div className="text-center w-full max-w-sm mx-auto px-2">
+                <div className="text-emerald-300 font-bold text-lg mb-3">
                   Audio captured
                 </div>
+                {audioPlaybackUrl ? (
+                  <audio
+                    key={audioPlaybackUrl}
+                    className="w-full h-9 rounded-lg opacity-90"
+                    controls
+                    src={audioPlaybackUrl}
+                    preload="metadata"
+                  >
+                    Your browser does not support audio playback.
+                  </audio>
+                ) : null}
                 {!isQuestionLocked && (
                   <button
                     type="button"
@@ -312,7 +404,7 @@ function InterviewRunner() {
                         },
                       }))
                     }
-                    className="text-xs text-slate-300/80 underline hover:text-rose-200"
+                    className="mt-3 text-xs text-slate-300/80 underline hover:text-rose-200"
                   >
                     Delete & re-record
                   </button>

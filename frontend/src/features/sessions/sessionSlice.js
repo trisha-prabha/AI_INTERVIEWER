@@ -104,7 +104,32 @@ export const submitAnswer = createAsyncThunk(
   "sessions/submitAnswer",
   async ({ sessionId, formData }, thunkAPI) => {
     try {
-      const res = await api.post(`/${sessionId}/submit`, formData); // ✅ FIXED
+      const hasAudio =
+        formData.audioBlob instanceof Blob && formData.audioBlob.size > 0;
+
+      if (hasAudio) {
+        const fd = new FormData();
+        fd.append("questionIndex", String(formData.questionIndex));
+        fd.append("userAnswerText", formData.userAnswerText ?? "");
+        fd.append("userSubmittedCode", formData.userSubmittedCode ?? "");
+        const mime = formData.audioBlob.type || "";
+        const ext =
+          mime.includes("mp4") || mime.includes("aac") || mime.includes("mpeg")
+            ? "m4a"
+            : mime.includes("ogg")
+              ? "ogg"
+              : "webm";
+        fd.append("audioFile", formData.audioBlob, `answer.${ext}`);
+        const res = await api.post(`/${sessionId}/submit`, fd);
+        return res.data;
+      }
+
+      const { questionIndex, userAnswerText, userSubmittedCode } = formData;
+      const res = await api.post(`/${sessionId}/submit`, {
+        questionIndex,
+        userAnswerText,
+        userSubmittedCode,
+      });
       return res.data;
     } catch (err) {
       return thunkAPI.rejectWithValue(
