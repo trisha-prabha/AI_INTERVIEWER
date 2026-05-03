@@ -18,9 +18,9 @@ const App = () => {
   const { user } = useSelector((state) => state.auth);
   useSocket(user);
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="app-container">
       <Header />
-      <main className="container mx-auto p-4">
+      <main className="app-main">
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />

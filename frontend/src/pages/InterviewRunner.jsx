@@ -213,71 +213,118 @@ function InterviewRunner() {
   const currentDraft = drafts[currentQuestionIndex] || {};
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 pb-32">
-      <div className="flex justify-between items-center bg-white p-6 rounded-2xl shadow-sm border border-slate-100 mb-6">
-        <div>
-          <h1 className="text-xl font-black text-slate-900">{activeSession.role}</h1>
-          <div className="flex gap-2 mt-2">
-            {activeSession?.questions?.map((q, i) => (
-              <div
-                key={i}
-                onClick={() => handleNavigation(i)}
-                className={`w-3 h-3 rounded-full cursor-pointer transition-all ${i === currentQuestionIndex ? 'bg-blue-600 scale-125 ring-2 ring-blue-200' :
-                  q.isEvaluated ? 'bg-emerald-500' :
-                    (q.isSubmitted || submittedLocal[i]) ? 'bg-amber-400 animate-pulse' : 'bg-slate-200'
-                  }`}
-              />
-            ))}
+    <div className="pb-32">
+      <div className="glass panel p-6 sm:p-7 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-3">
+              <h1 className="text-lg sm:text-xl font-black text-slate-100 truncate">
+                {activeSession.role}
+              </h1>
+              <span className="badge">Technical Interview</span>
+            </div>
+            <div className="flex gap-2 mt-3">
+              {activeSession?.questions?.map((q, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  onClick={() => handleNavigation(i)}
+                  className={`w-3 h-3 rounded-full transition-all ${i === currentQuestionIndex
+                      ? "bg-indigo-400 scale-125 ring-2 ring-indigo-300/30"
+                      : q.isEvaluated
+                        ? "bg-emerald-400"
+                        : (q.isSubmitted || submittedLocal[i])
+                          ? "bg-amber-400 animate-pulse"
+                          : "bg-white/15"
+                    }`}
+                  aria-label={`Go to question ${i + 1}`}
+                />
+              ))}
+            </div>
           </div>
+
+          <button
+            onClick={handleFinishInterview}
+            disabled={isLoading}
+            className="btn-danger w-full sm:w-auto"
+          >
+            {isLoading ? "Finalizing..." : "Leave interview"}
+          </button>
         </div>
-        <button
-          onClick={handleFinishInterview}
-          disabled={isLoading}
-          className="bg-rose-600 text-white px-6 py-2 rounded-xl font-bold hover:bg-rose-700 disabled:opacity-50"
-        >
-          {isLoading ? "Finalizing..." : "Finish Interview"}
-        </button>
       </div>
 
-      <div className="bg-slate-900 text-white p-8 rounded-3xl shadow-xl mb-6">
-        <span className="text-blue-400 text-xs font-bold uppercase tracking-widest">Question {currentQuestionIndex + 1}</span>
-        <h2 className="text-2xl mt-2 font-medium leading-relaxed">{currentQuestion?.questionText}</h2>
+      <div className="glass-strong panel p-7 sm:p-10 mb-6">
+        <span className="text-indigo-300 text-[10px] font-black uppercase tracking-widest">
+          Question {currentQuestionIndex + 1}
+        </span>
+        <h2 className="text-xl sm:text-2xl mt-2 font-medium leading-relaxed text-slate-100">
+          {currentQuestion?.questionText}
+        </h2>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex flex-col items-center justify-center min-h-[300px]">
-          <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-6">Verbal Answer</h3>
+        <div className="glass panel p-6 sm:p-7 flex flex-col min-h-[360px]">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+              AI Interviewer
+            </h3>
+            <span className="badge">Voice + Text</span>
+          </div>
 
-          {!isRecording && !currentDraft.audioBlob ? (
-            <button
-              onClick={startRecording}
-              disabled={isQuestionLocked}
-              className="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center text-white shadow-xl hover:scale-105 transition-all disabled:opacity-50 disabled:bg-slate-400 disabled:cursor-not-allowed"
-            >
-              🎤
-            </button>
-          ) : isRecording ? (
-            <div className="text-center">
-              <div className="w-20 h-20 bg-rose-500 rounded-full flex items-center justify-center animate-pulse text-white text-3xl cursor-pointer" onClick={stopRecording}>
-                ⏹
-              </div>
-              <p className="mt-4 font-mono text-rose-500 font-bold">{recordingTime}s</p>
-            </div>
-          ) : (
-            <div className="text-center">
-              <div className="text-emerald-500 font-bold text-lg mb-2">Audio Captured ✅</div>
-              {!isQuestionLocked && (
-                <button onClick={() => setDrafts(prev => ({ ...prev, [currentQuestionIndex]: { ...prev[currentQuestionIndex], audioBlob: null } }))} className="text-xs text-slate-400 underline hover:text-rose-500">
-                  Delete & Re-record
+          <div className="mt-8 flex items-center justify-center">
+            {!isRecording && !currentDraft.audioBlob ? (
+              <button
+                onClick={startRecording}
+                disabled={isQuestionLocked}
+                className="w-20 h-20 rounded-full bg-indigo-500/90 hover:bg-indigo-400 text-white shadow-2xl shadow-indigo-500/25 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Start recording"
+              >
+                🎤
+              </button>
+            ) : isRecording ? (
+              <div className="text-center">
+                <button
+                  type="button"
+                  className="w-20 h-20 bg-rose-500/90 hover:bg-rose-400 rounded-full flex items-center justify-center text-white text-3xl animate-pulse shadow-2xl shadow-rose-500/20"
+                  onClick={stopRecording}
+                  title="Stop recording"
+                >
+                  ⏹
                 </button>
-              )}
-            </div>
-          )}
+                <p className="mt-4 font-mono text-rose-300 font-bold">
+                  {recordingTime}s
+                </p>
+              </div>
+            ) : (
+              <div className="text-center">
+                <div className="text-emerald-300 font-bold text-lg mb-2">
+                  Audio captured
+                </div>
+                {!isQuestionLocked && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDrafts((prev) => ({
+                        ...prev,
+                        [currentQuestionIndex]: {
+                          ...prev[currentQuestionIndex],
+                          audioBlob: null,
+                        },
+                      }))
+                    }
+                    className="text-xs text-slate-300/80 underline hover:text-rose-200"
+                  >
+                    Delete & re-record
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
           <textarea
-            className="mt-6 w-full rounded-2xl border border-slate-200 p-4 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50"
+            className="field mt-7 resize-none min-h-[170px]"
             rows={6}
-            placeholder="Write your verbal answer here. This will be evaluated and shown in the final review."
+            placeholder="Write your answer here. This will be evaluated and shown in the final review."
             value={currentDraft.transcript || ""}
             onChange={(e) =>
               setDrafts((prev) => ({
@@ -292,82 +339,109 @@ function InterviewRunner() {
           />
         </div>
 
-        <div className="bg-white p-2 rounded-3xl border border-slate-100 shadow-sm overflow-hidden h-[400px]">
-          <div className="flex justify-between px-4 py-2 bg-slate-50 border-b border-slate-100">
-            <span className="text-xs font-bold text-slate-500 uppercase py-2">Code Editor</span>
+        <div className="glass panel overflow-hidden h-[440px]">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-white/5">
+            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+              (You) Code editor
+            </span>
             <select
               value={selectedLanguage}
               onChange={(e) => setSelectedLanguage(e.target.value)}
               disabled={isQuestionLocked}
-              className="text-xs bg-white border border-slate-200 rounded-lg px-2 disabled:bg-slate-100 disabled:text-slate-400"
+              className="select !py-2 !px-3 text-xs max-w-[210px]"
             >
-              {SUPPORTED_LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+              {SUPPORTED_LANGUAGES.map((l) => (
+                <option key={l.value} value={l.value}>
+                  {l.label}
+                </option>
+              ))}
             </select>
           </div>
-          <MonacoEditor
-            height="100%"
-            language={selectedLanguage}
-            theme="vs-dark"
-            value={currentDraft.code || ''}
-            onChange={updateDraftCode}
-            options={{
-              minimap: { enabled: false },
-              fontSize: 13,
-              scrollBeyondLastLine: false,
-              readOnly: isQuestionLocked,
-              domReadOnly: isQuestionLocked
-            }}
-          />
+
+          <div className="h-[calc(440px-56px)]">
+            <MonacoEditor
+              height="100%"
+              language={selectedLanguage}
+              theme="vs-dark"
+              value={currentDraft.code || ""}
+              onChange={updateDraftCode}
+              options={{
+                minimap: { enabled: false },
+                fontSize: 13,
+                scrollBeyondLastLine: false,
+                readOnly: isQuestionLocked,
+                domReadOnly: isQuestionLocked,
+              }}
+            />
+          </div>
         </div>
       </div>
 
       {currentQuestion?.isEvaluated && (
-        <div className="mt-6 bg-emerald-50 border border-emerald-100 p-6 rounded-2xl animate-in fade-in slide-in-from-bottom-4">
-          <h3 className="text-emerald-800 font-bold mb-2">💡 AI Feedback</h3>
-          <p className="text-emerald-700 text-sm leading-relaxed">{currentQuestion.aiFeedback}</p>
+        <div className="mt-6 glass panel p-6 sm:p-7 border border-emerald-400/15 bg-emerald-500/5 animate-in fade-in slide-in-from-bottom-4">
+          <h3 className="text-emerald-200 font-black mb-2 tracking-tight">
+            AI Feedback
+          </h3>
+          <p className="text-emerald-100/80 text-sm leading-relaxed">
+            {currentQuestion.aiFeedback}
+          </p>
           <div className="mt-4 flex gap-4">
-            <span className="bg-white px-3 py-1 rounded-lg text-xs font-bold text-emerald-600 shadow-sm">Score: {currentQuestion.technicalScore}/100</span>
+            <span className="badge border-emerald-400/20 bg-emerald-500/10">
+              Score: <span className="ml-2 text-emerald-200">{currentQuestion.technicalScore}/100</span>
+            </span>
           </div>
         </div>
       )}
 
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 px-6 md:px-12 flex justify-between items-center z-50">
-        <button
-          onClick={() => handleNavigation(currentQuestionIndex - 1)}
-          disabled={currentQuestionIndex === 0}
-          className="text-slate-500 font-bold text-sm hover:text-slate-800 disabled:opacity-30"
-        >
-          ← Previous
-        </button>
+      <div className="fixed bottom-0 left-0 right-0 z-50">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 pb-4">
+          <div className="glass panel p-4 sm:p-5 flex justify-between items-center">
+            <button
+              onClick={() => handleNavigation(currentQuestionIndex - 1)}
+              disabled={currentQuestionIndex === 0}
+              className="btn-ghost px-4 py-2 text-xs sm:text-sm"
+            >
+              ← Previous
+            </button>
 
-        <div className="flex flex-col items-center">
-          {/* ✅ STATUS BAR: Shows if Locked but not Evaluated yet */}
-          {isProcessing && message && (
-            <div className="mb-2 text-xs font-mono text-blue-600 bg-blue-50 px-3 py-1 rounded-full animate-pulse border border-blue-100">
-              🤖 {message}...
+            <div className="flex flex-col items-center">
+              {isProcessing && message && (
+                <div className="mb-2 text-xs font-mono text-indigo-200 bg-indigo-500/10 px-3 py-1 rounded-full animate-pulse border border-indigo-400/15">
+                  {message}...
+                </div>
+              )}
+
+              <button
+                onClick={handleSubmitAnswer}
+                disabled={isQuestionLocked}
+                className={`px-8 py-3 rounded-2xl font-black text-white shadow-lg transition-all ${isProcessing
+                    ? "bg-white/15 cursor-wait"
+                    : currentQuestion?.isEvaluated
+                      ? "bg-emerald-500/80"
+                      : isQuestionLocked
+                        ? "bg-white/15"
+                        : "bg-indigo-500 hover:bg-indigo-400 active:scale-[0.99]"
+                  }`}
+              >
+                {isProcessing
+                  ? "Analyzing..."
+                  : currentQuestion?.isEvaluated
+                    ? "Answer submitted"
+                    : isQuestionLocked
+                      ? "Submitted"
+                      : "Submit answer"}
+              </button>
             </div>
-          )}
 
-          <button
-            onClick={handleSubmitAnswer}
-            disabled={isQuestionLocked}
-            className={`px-8 py-3 rounded-xl font-bold text-white shadow-lg transition-all ${isProcessing ? 'bg-slate-400 cursor-wait' :
-              currentQuestion?.isEvaluated ? 'bg-emerald-500' :
-                isQuestionLocked ? 'bg-slate-400' :
-                  'bg-slate-900 hover:bg-slate-800 active:scale-95'
-              }`}
-          >
-            {isProcessing ? "Analyzing..." : currentQuestion?.isEvaluated ? "Answer Submitted" : isQuestionLocked ? "Submitted" : "Submit Answer"}
-          </button>
+            <button
+              onClick={() => handleNavigation(currentQuestionIndex + 1)}
+              disabled={currentQuestionIndex === activeSession.questions.length - 1}
+              className="btn-ghost px-4 py-2 text-xs sm:text-sm"
+            >
+              Next →
+            </button>
+          </div>
         </div>
-
-        <button
-          onClick={() => handleNavigation(currentQuestionIndex + 1)}
-          disabled={currentQuestionIndex === activeSession.questions.length - 1}
-          className="text-slate-500 font-bold text-sm hover:text-slate-800 disabled:opacity-30"
-        >
-          Next →
-        </button>
       </div>
     </div>
   );
